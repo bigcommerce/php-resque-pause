@@ -99,7 +99,7 @@ class JobPauser
     {
         $this->redis->rpush("temp:$queue", json_encode(array(
             'class' => $class,
-            'args'  => $args,
+            'args'  => array($args), // Same shape as Resque_Job::create
             'id'    => $id,
             'queue_time' => microtime(true)
         )));

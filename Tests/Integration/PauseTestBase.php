@@ -4,6 +4,7 @@ namespace Resque\Plugins\Tests\Integration;
 use Resque;
 use Resque\Plugins\Pause;
 use PHPUnit_Framework_TestCase;
+use Resque_Job;
 
 /**
  * Class PauseTestBase Provides all cases for testing the Pause class
@@ -116,5 +117,18 @@ class PauseTestBase extends PHPUnit_Framework_TestCase
 
         $this->assertEquals(0, Resque::redis()->llen('queue:upgrade:test8'));
         $this->assertEquals(1, Resque::redis()->llen('temp:upgrade:test8'));
+    }
+
+    public function testJobEnqueuedWhilePausedKeepsArgsAfterResume()
+    {
+        $args = array('store_id' => '100', 'to_version' => 'releases/1');
+
+        $this->pauser->pause('upgrade:test9');
+        Resque::enqueue('upgrade:test9', 'test', $args);
+        $this->pauser->resume('upgrade:test9');
+
+        $job = Resque_Job::reserve('upgrade:test9');
+        $this->assertInstanceOf('Resque_Job', $job);
+        $this->assertEquals($args, $job->getArguments());
     }
 }
